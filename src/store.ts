@@ -3,23 +3,26 @@ import { useSyncExternalStore } from 'react'
 export type Player = { id: string; name: string; color: string; createdAt: number }
 export type PlayerRef = { id: string; name: string; color: string }
 
-export type FodinhaRound = {
+export type LasquinhaRound = {
   cards: number
   dealerId: string
   bets: Record<string, number>
   made: Record<string, number>
+  /** vazas anuladas (cartas iguais se anulam e ninguém leva) */
+  ties?: number
 }
 
-export type FodinhaDraft = {
+export type LasquinhaDraft = {
   cards: number
   phase: 'bets' | 'made'
   bets: Record<string, number>
   made: Record<string, number>
+  ties?: number
 }
 
-export type FodinhaGame = {
+export type LasquinhaGame = {
   id: string
-  kind: 'fodinha'
+  kind: 'lasquinha'
   createdAt: number
   finishedAt?: number
   mode: 'vidas' | 'contagem'
@@ -28,8 +31,8 @@ export type FodinhaGame = {
   maxCards: number | null
   players: PlayerRef[] // ordem dos assentos
   firstDealerId: string
-  rounds: FodinhaRound[]
-  draft?: FodinhaDraft
+  rounds: LasquinhaRound[]
+  draft?: LasquinhaDraft
   status: 'active' | 'finished'
   winnerIds?: string[]
 }
@@ -49,7 +52,7 @@ export type TrucoGame = {
   winnerTeam?: 0 | 1
 }
 
-export type Game = FodinhaGame | TrucoGame
+export type Game = LasquinhaGame | TrucoGame
 
 export type DB = { version: 1; players: Player[]; games: Game[] }
 
@@ -69,12 +72,20 @@ export function isValidDB(d: unknown): d is DB {
   return !!x && Array.isArray(x.players) && Array.isArray(x.games)
 }
 
+/** O jogo se chamava "fodinha": converte partidas salvas e backups antigos. */
+export function normalizeDB(d: DB): DB {
+  return {
+    ...d,
+    games: d.games.map((g) => ((g.kind as string) === 'fodinha' ? { ...g, kind: 'lasquinha' } : g)) as Game[],
+  }
+}
+
 function load(): DB {
   try {
     const raw = localStorage.getItem(KEY)
     if (raw) {
       const d = JSON.parse(raw)
-      if (isValidDB(d)) return d
+      if (isValidDB(d)) return normalizeDB(d)
     }
   } catch {
     /* sem armazenamento disponível */
@@ -163,5 +174,5 @@ export function removePlayer(id: string) {
 }
 
 export function replaceDB(d: DB) {
-  setDB(() => d)
+  setDB(() => normalizeDB(d))
 }

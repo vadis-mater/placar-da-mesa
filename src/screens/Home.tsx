@@ -10,9 +10,9 @@ export default function Home() {
   return (
     <div className="stack-lg">
       <section className="start-grid">
-        <button className="start-card fodinha" onClick={() => go('/nova/fodinha')}>
+        <button className="start-card lasquinha" onClick={() => go('/nova/lasquinha')}>
           <span className="start-suit">♠</span>
-          <span className="start-name">Fodinha</span>
+          <span className="start-name">Lasquinha</span>
           <span className="muted small">Palpites, vidas e pontos</span>
           <span className="start-cta">Nova partida →</span>
         </button>

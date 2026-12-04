@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { autoMaxCards } from '../fodinha'
-import { addGame, addPlayer, uid, useDB, type FodinhaGame } from '../store'
+import { autoMaxCards } from '../lasquinha'
+import { addGame, addPlayer, uid, useDB, type LasquinhaGame } from '../store'
 import { Avatar, Segmented, Stepper, go } from '../ui'
 
-export default function NewFodinha() {
+export default function NewLasquinha() {
   const db = useDB()
   const [seats, setSeats] = useState<string[]>([])
   const [dealer, setDealer] = useState<string | null>(null)
@@ -39,9 +39,9 @@ export default function NewFodinha() {
   }
 
   const start = () => {
-    const g: FodinhaGame = {
+    const g: LasquinhaGame = {
       id: uid(),
-      kind: 'fodinha',
+      kind: 'lasquinha',
       createdAt: Date.now(),
       mode,
       startLives: lives,
@@ -61,7 +61,7 @@ export default function NewFodinha() {
         <a href="#/" className="back">
           ← Voltar
         </a>
-        <h1>Nova partida de Fodinha</h1>
+        <h1>Nova partida de Lasquinha</h1>
       </div>
 
       <section className="panel stack">

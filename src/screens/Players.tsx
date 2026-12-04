@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from 'react'
-import { computeFodinha } from '../fodinha'
+import { computeLasquinha } from '../lasquinha'
 import {
   PLAYER_COLORS,
   addPlayer,
@@ -31,8 +31,8 @@ function statsFor(db: DB) {
     return m.get(id)!
   }
   for (const g of db.games) {
-    if (g.kind === 'fodinha') {
-      const st = computeFodinha(g)
+    if (g.kind === 'lasquinha') {
+      const st = computeLasquinha(g)
       for (const p of st.players) {
         const s = get(p.id)
         if (g.status === 'finished') s.fGames++
@@ -167,7 +167,7 @@ function PlayerCard({ p, s }: { p: Player; s?: Stats }) {
       ) : null}
       <dl className="stat-grid">
         <div>
-          <dt>Fodinha</dt>
+          <dt>Lasquinha</dt>
           <dd>
             {s?.fWins ?? 0}
             <small>/{s?.fGames ?? 0} vitórias</small>

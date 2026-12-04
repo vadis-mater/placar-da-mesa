@@ -1,4 +1,4 @@
-import type { FodinhaGame, FodinhaRound } from './store'
+import type { LasquinhaGame, LasquinhaRound } from './store'
 
 /** Baralho sem 8, 9, 10 e curingas */
 export const DECK_SIZE = 40
@@ -24,7 +24,7 @@ export function roundDelta(bet: number, made: number) {
   return { diff, points: diff === 0 ? POINTS_HIT : -POINTS_PER_MISS * diff }
 }
 
-export function computeFodinha(g: FodinhaGame) {
+export function computeLasquinha(g: LasquinhaGame) {
   const map = new Map<string, PState>()
   g.players.forEach((p, i) =>
     map.set(p.id, {
@@ -45,7 +45,7 @@ export function computeFodinha(g: FodinhaGame) {
   return { players, alive }
 }
 
-function applyRound(map: Map<string, PState>, g: FodinhaGame, r: FodinhaRound, ri: number) {
+function applyRound(map: Map<string, PState>, g: LasquinhaGame, r: LasquinhaRound, ri: number) {
   for (const id of Object.keys(r.bets)) {
     const s = map.get(id)
     if (!s) continue
@@ -69,13 +69,13 @@ export function autoMaxCards(playerCount: number) {
   return Math.max(1, Math.floor((DECK_SIZE - 1) / Math.max(1, playerCount)))
 }
 
-export function maxCardsFor(g: FodinhaGame, playerCount: number) {
+export function maxCardsFor(g: LasquinhaGame, playerCount: number) {
   const auto = autoMaxCards(playerCount)
   return g.maxCards ? Math.min(g.maxCards, auto) : auto
 }
 
 /** 1, 2, 3 … máximo, e volta para 1: 1, 2, 3 … máximo, 1, 2 … */
-export function nextCards(g: FodinhaGame, playerCount: number) {
+export function nextCards(g: LasquinhaGame, playerCount: number) {
   const max = maxCardsFor(g, playerCount)
   const n = g.rounds.length
   if (n === 0) return 1
@@ -83,11 +83,11 @@ export function nextCards(g: FodinhaGame, playerCount: number) {
   return last >= max ? 1 : last + 1
 }
 
-export function activeIds(g: FodinhaGame, st: ReturnType<typeof computeFodinha>) {
+export function activeIds(g: LasquinhaGame, st: ReturnType<typeof computeLasquinha>) {
   return new Set(g.mode === 'vidas' ? st.alive.map((p) => p.id) : st.players.map((p) => p.id))
 }
 
-export function nextDealerId(g: FodinhaGame, active: Set<string>) {
+export function nextDealerId(g: LasquinhaGame, active: Set<string>) {
   const seats = g.players.map((p) => p.id)
   const n = g.rounds.length
   const start = n === 0 ? seats.indexOf(g.firstDealerId) : seats.indexOf(g.rounds[n - 1].dealerId) + 1
@@ -99,7 +99,7 @@ export function nextDealerId(g: FodinhaGame, active: Set<string>) {
 }
 
 /** Quem está à esquerda do carteador começa; o carteador palpita por último ("pé"). */
-export function betOrder(g: FodinhaGame, dealerId: string, active: Set<string>) {
+export function betOrder(g: LasquinhaGame, dealerId: string, active: Set<string>) {
   const seats = g.players.map((p) => p.id)
   const d = seats.indexOf(dealerId)
   const order: string[] = []
@@ -118,11 +118,11 @@ export function forbiddenBet(cards: number, bets: Record<string, number>, order:
 }
 
 /** Com vidas, a partida acaba quando sobram 2 jogadores (ou 1, se começou com só 2). */
-export function finalistsCount(g: FodinhaGame) {
+export function finalistsCount(g: LasquinhaGame) {
   return g.players.length > 2 ? 2 : 1
 }
 
-export function shouldEnd(g: FodinhaGame, st: ReturnType<typeof computeFodinha>) {
+export function shouldEnd(g: LasquinhaGame, st: ReturnType<typeof computeLasquinha>) {
   return g.mode === 'vidas' && g.players.length > 1 && st.alive.length <= finalistsCount(g)
 }
 
@@ -134,7 +134,7 @@ function bestBy<T extends PState>(pool: T[], tiebreak: (p: T) => number) {
   return byPts.filter((p) => tiebreak(p) === topTb).map((p) => p.id)
 }
 
-export function decideWinners(g: FodinhaGame, st: ReturnType<typeof computeFodinha>): string[] {
+export function decideWinners(g: LasquinhaGame, st: ReturnType<typeof computeLasquinha>): string[] {
   if (g.mode === 'vidas') {
     // Quem sobrou disputa nos pontos. Se todos zeraram na mesma rodada,
     // disputam os eliminados daquela última rodada.
@@ -155,7 +155,7 @@ export function decideWinners(g: FodinhaGame, st: ReturnType<typeof computeFodin
  * vidas → vivos primeiro (por pontos, depois vidas), eliminados pela ordem de saída;
  * contagem → mais pontos, depois menor gap.
  */
-export function ranking(g: FodinhaGame, st: ReturnType<typeof computeFodinha>) {
+export function ranking(g: LasquinhaGame, st: ReturnType<typeof computeLasquinha>) {
   return [...st.players].sort((a, b) => {
     if (g.mode === 'vidas') {
       if (a.eliminated !== b.eliminated) return a.eliminated ? 1 : -1

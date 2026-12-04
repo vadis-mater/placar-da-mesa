@@ -87,11 +87,11 @@ export function formatDate(ts: number) {
 }
 
 export function gameTitle(g: Game) {
-  return g.kind === 'fodinha' ? 'Fodinha' : 'Truco'
+  return g.kind === 'lasquinha' ? 'Lasquinha' : 'Truco'
 }
 
 export function gameSubtitle(g: Game) {
-  if (g.kind === 'fodinha') {
+  if (g.kind === 'lasquinha') {
     const mode = g.mode === 'vidas' ? `${g.startLives} vidas` : 'contagem'
     return `${g.players.length} jogadores · ${mode} · ${g.rounds.length} rodadas`
   }
@@ -100,7 +100,7 @@ export function gameSubtitle(g: Game) {
 
 export function winnerText(g: Game) {
   if (g.status !== 'finished') return null
-  if (g.kind === 'fodinha') {
+  if (g.kind === 'lasquinha') {
     const names = g.players.filter((p) => g.winnerIds?.includes(p.id)).map((p) => p.name)
     return names.length ? names.join(' e ') : null
   }
@@ -111,7 +111,7 @@ export function GameRow({ g }: { g: Game }) {
   const winner = winnerText(g)
   return (
     <a className="game-row" href={`#/partida/${g.id}`}>
-      <span className={'suit-badge ' + g.kind}>{g.kind === 'fodinha' ? '♠' : '♦'}</span>
+      <span className={'suit-badge ' + g.kind}>{g.kind === 'lasquinha' ? '♠' : '♦'}</span>
       <span className="game-row-main">
         <span className="game-row-title">
           {gameTitle(g)}

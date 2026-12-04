@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react'
 import Home from './screens/Home'
 import Players from './screens/Players'
 import History from './screens/History'
-import NewFodinha from './screens/NewFodinha'
+import NewLasquinha from './screens/NewLasquinha'
 import NewTruco from './screens/NewTruco'
-import FodinhaScreen from './screens/FodinhaScreen'
+import LasquinhaScreen from './screens/LasquinhaScreen'
 import TrucoScreen from './screens/TrucoScreen'
 import { useDB } from './store'
 import { Empty } from './ui'
@@ -36,13 +36,13 @@ export default function App() {
   if (path === '/') screen = <Home />
   else if (path === '/jogadores') screen = <Players />
   else if (path === '/historico') screen = <History />
-  else if (path === '/nova/fodinha') screen = <NewFodinha />
+  else if (path === '/nova/lasquinha') screen = <NewLasquinha />
   else if (path === '/nova/truco') screen = <NewTruco />
   else if (path.startsWith('/partida/')) {
     const id = path.split('/')[2]
     const g = db.games.find((x) => x.id === id)
     if (!g) screen = <Empty title="Partida não encontrada">Ela pode ter sido apagada.</Empty>
-    else if (g.kind === 'fodinha') screen = <FodinhaScreen game={g} />
+    else if (g.kind === 'lasquinha') screen = <LasquinhaScreen game={g} />
     else screen = <TrucoScreen game={g} />
   } else screen = <Empty title="Página não encontrada" />
 

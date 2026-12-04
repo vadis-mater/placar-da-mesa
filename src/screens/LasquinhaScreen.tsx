@@ -4,7 +4,7 @@ import {
   POINTS_PER_MISS,
   activeIds,
   betOrder,
-  computeFodinha,
+  computeLasquinha,
   decideWinners,
   finalistsCount,
   forbiddenBet,
@@ -15,14 +15,14 @@ import {
   roundDelta,
   shouldEnd,
   type PState,
-} from '../fodinha'
-import { addGame, deleteGame, uid, updateGame, type FodinhaDraft, type FodinhaGame } from '../store'
+} from '../lasquinha'
+import { addGame, deleteGame, uid, updateGame, type LasquinhaDraft, type LasquinhaGame } from '../store'
 import { Avatar, Stepper, formatDate, go } from '../ui'
 
 const zeros = (ids: string[]) => Object.fromEntries(ids.map((id) => [id, 0]))
 
-export default function FodinhaScreen({ game: g }: { game: FodinhaGame }) {
-  const st = useMemo(() => computeFodinha(g), [g])
+export default function LasquinhaScreen({ game: g }: { game: LasquinhaGame }) {
+  const st = useMemo(() => computeLasquinha(g), [g])
   const active = activeIds(g, st)
   const finished = g.status === 'finished'
   const dealerId = nextDealerId(g, active)
@@ -43,7 +43,7 @@ export default function FodinhaScreen({ game: g }: { game: FodinhaGame }) {
           ← Início
         </a>
         <div className="row-between wrap">
-          <h1>Fodinha</h1>
+          <h1>Lasquinha</h1>
           {!finished && g.rounds.length > 0 ? (
             <button className="btn small" onClick={() => setConfirm('finish')}>
               Encerrar partida
@@ -116,7 +116,7 @@ function ScoreRow({
 }: {
   p: PState
   pos: number
-  g: FodinhaGame
+  g: LasquinhaGame
   isDealer: boolean
   last: { diff: number; points: number } | null
 }) {
@@ -175,13 +175,13 @@ function RoundPanel({
   dealerId,
   activeCount,
 }: {
-  g: FodinhaGame
+  g: LasquinhaGame
   order: string[]
   dealerId: string
   activeCount: number
 }) {
   const maxC = maxCardsFor(g, activeCount)
-  const draft: FodinhaDraft = g.draft ?? {
+  const draft: LasquinhaDraft = g.draft ?? {
     cards: nextCards(g, activeCount),
     phase: 'bets',
     bets: zeros(order),
@@ -192,7 +192,7 @@ function RoundPanel({
   const roundN = g.rounds.length + 1
   const { cards } = draft
 
-  const save = (d: FodinhaDraft) => updateGame<FodinhaGame>(g.id, (x) => ({ ...x, draft: d }))
+  const save = (d: LasquinhaDraft) => updateGame<LasquinhaGame>(g.id, (x) => ({ ...x, draft: d }))
 
   const setCards = (c: number) => {
     const clamp = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, Math.min(v, c)]))
@@ -202,13 +202,15 @@ function RoundPanel({
   const forbidden = forbiddenBet(cards, draft.bets, order)
   const betSum = order.reduce((s, id) => s + (draft.bets[id] ?? 0), 0)
   const dealerBad = forbidden !== null && draft.bets[dealerId] === forbidden
-  const madeSum = order.reduce((s, id) => s + (draft.made[id] ?? 0), 0)
+  const ties = draft.ties ?? 0
+  // vazas que alguém levou + vazas anuladas por empate precisam fechar o número de cartas
+  const madeSum = order.reduce((s, id) => s + (draft.made[id] ?? 0), 0) + ties
 
   const commit = () => {
-    const round = { cards, dealerId, bets: { ...draft.bets }, made: { ...draft.made } }
-    updateGame<FodinhaGame>(g.id, (x) => {
-      const nx: FodinhaGame = { ...x, rounds: [...x.rounds, round], draft: undefined }
-      const s = computeFodinha(nx)
+    const round = { cards, dealerId, bets: { ...draft.bets }, made: { ...draft.made }, ...(ties ? { ties } : {}) }
+    updateGame<LasquinhaGame>(g.id, (x) => {
+      const nx: LasquinhaGame = { ...x, rounds: [...x.rounds, round], draft: undefined }
+      const s = computeLasquinha(nx)
       if (shouldEnd(nx, s)) return { ...nx, status: 'finished', finishedAt: Date.now(), winnerIds: decideWinners(nx, s) }
       return nx
     })
@@ -281,7 +283,7 @@ function RoundPanel({
             <button
               className="btn primary"
               disabled={dealerBad}
-              onClick={() => save({ ...draft, phase: 'made', made: zeros(order) })}
+              onClick={() => save({ ...draft, phase: 'made', made: zeros(order), ties: 0 })}
             >
               {dealerBad ? `${dealer.name} não pode pedir ${forbidden}` : 'Confirmar palpites'}
             </button>
@@ -312,10 +314,26 @@ function RoundPanel({
                 </li>
               )
             })}
+            <li className="entry tie">
+              <span className="tie-icon" aria-hidden>
+                =
+              </span>
+              <span className="entry-name">
+                Empate
+                <span className="muted small block">cartas iguais se anulam, ninguém leva a vaza</span>
+              </span>
+              <Stepper
+                value={ties}
+                max={cards}
+                onChange={(v) => save({ ...draft, ties: v })}
+                label="Vazas empatadas"
+              />
+            </li>
           </ul>
           <div className="row-between sum-line wrap">
             <span className={madeSum === cards ? 'muted' : 'bad-text'}>
               Vazas: <strong>{madeSum}</strong> de {cards}
+              {ties ? ` (${ties} ${ties === 1 ? 'empate' : 'empates'})` : ''}
               {madeSum < cards ? ` · faltam ${cards - madeSum}` : madeSum > cards ? ` · ${madeSum - cards} a mais` : ''}
             </span>
             <span className="row">
@@ -333,7 +351,7 @@ function RoundPanel({
   )
 }
 
-function RoundsTable({ g }: { g: FodinhaGame }) {
+function RoundsTable({ g }: { g: LasquinhaGame }) {
   const rows = g.rounds.map((r, i) => ({ r, n: i + 1 })).reverse()
   const byId = new Map(g.players.map((p) => [p.id, p]))
   return (
@@ -361,6 +379,7 @@ function RoundsTable({ g }: { g: FodinhaGame }) {
                 <td className="muted">{n}</td>
                 <td>
                   {r.cards}
+                  {r.ties ? <span className="tie-tag"> ={r.ties}</span> : null}
                   <span className="muted small"> · {byId.get(r.dealerId)?.name.slice(0, 6)}</span>
                 </td>
                 {g.players.map((p) => {
@@ -380,12 +399,12 @@ function RoundsTable({ g }: { g: FodinhaGame }) {
           </tbody>
         </table>
       </div>
-      <p className="muted small">Cada célula mostra palpite / vazas feitas.</p>
+      <p className="muted small">Cada célula mostra palpite / vazas feitas. “=1” ao lado das cartas indica vazas que empataram.</p>
     </section>
   )
 }
 
-function FinishedBanner({ g, st }: { g: FodinhaGame; st: PState[] }) {
+function FinishedBanner({ g, st }: { g: LasquinhaGame; st: PState[] }) {
   const winners = st.filter((p) => g.winnerIds?.includes(p.id))
   const names = winners.map((p) => p.name).join(' e ')
   const w = winners[0]
@@ -418,21 +437,21 @@ function GameActions({
   confirm,
   setConfirm,
 }: {
-  g: FodinhaGame
-  st: ReturnType<typeof computeFodinha>
+  g: LasquinhaGame
+  st: ReturnType<typeof computeLasquinha>
   confirm: ConfirmKind
   setConfirm: (c: ConfirmKind) => void
 }) {
   const finished = g.status === 'finished'
 
   const undo = () => {
-    updateGame<FodinhaGame>(g.id, (x) => {
+    updateGame<LasquinhaGame>(g.id, (x) => {
       const last = x.rounds[x.rounds.length - 1]
       if (!last) return x
       return {
         ...x,
         rounds: x.rounds.slice(0, -1),
-        draft: { cards: last.cards, phase: 'made', bets: last.bets, made: last.made },
+        draft: { cards: last.cards, phase: 'made', bets: last.bets, made: last.made, ties: last.ties ?? 0 },
         status: 'active',
         finishedAt: undefined,
         winnerIds: undefined,
@@ -442,7 +461,7 @@ function GameActions({
   }
 
   const finish = () => {
-    updateGame<FodinhaGame>(g.id, (x) => ({
+    updateGame<LasquinhaGame>(g.id, (x) => ({
       ...x,
       status: 'finished',
       finishedAt: Date.now(),
@@ -455,7 +474,7 @@ function GameActions({
   const rematch = () => {
     const seats = g.players.map((p) => p.id)
     const nextDealer = seats[(seats.indexOf(g.firstDealerId) + 1) % seats.length]
-    const ng: FodinhaGame = {
+    const ng: LasquinhaGame = {
       ...g,
       id: uid(),
       createdAt: Date.now(),

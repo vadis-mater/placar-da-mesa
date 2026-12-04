@@ -4,7 +4,7 @@ import { Empty, GameRow, Segmented } from '../ui'
 
 export default function History() {
   const db = useDB()
-  const [filter, setFilter] = useState<'all' | 'fodinha' | 'truco'>('all')
+  const [filter, setFilter] = useState<'all' | 'lasquinha' | 'truco'>('all')
   const games = [...db.games]
     .filter((g) => filter === 'all' || g.kind === filter)
     .sort((a, b) => b.createdAt - a.createdAt)
@@ -20,7 +20,7 @@ export default function History() {
         onChange={setFilter}
         options={[
           { value: 'all', label: 'Todas' },
-          { value: 'fodinha', label: 'Fodinha' },
+          { value: 'lasquinha', label: 'Lasquinha' },
           { value: 'truco', label: 'Truco' },
         ]}
       />
